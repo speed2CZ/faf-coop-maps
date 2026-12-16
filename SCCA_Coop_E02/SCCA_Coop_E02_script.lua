@@ -844,9 +844,6 @@ function CauseInitialResearchFacilityDamage()
     local newHealth =(M1ResearchFacilityInitialHealthPercentage / 100) * ScenarioInfo.ResearchFacility:GetMaxHealth()
     ScenarioInfo.ResearchFacility:SetHealth(ScenarioInfo.ResearchFacility, newHealth)
     ScenarioInfo.ResearchFacilityCurrentHealth = newHealth
-    ScenarioFramework.CreateTimerTrigger(HurtResearchFacility, M1ResearchFacilityHealthDrainInterval)
-    -- Show the player how long they have to repair the building with an onscreen timer
-    ScenarioInfo.CountdownTimer = ScenarioFramework.CreateTimerTrigger(KillResearchFacility, M1ResearchFacilityMinutesUntilDead[ Difficulty ] * 60, true)
 end
 
 function KillResearchFacility()
@@ -889,7 +886,8 @@ function BeginMission1()
             Category = categories.ueb0102,
             -- MarkArea = true,
         }
-   )
+    )
+    local leftSeconds = M1ResearchFacilityMinutesUntilDead[ Difficulty ] * 60
     ScenarioInfo.M1P3 = Objectives.Basic(
         'primary',
         'incomplete',
@@ -899,8 +897,13 @@ function BeginMission1()
         {
             Units = {ScenarioInfo.ResearchFacility},
             MarkUnits = true,
+            Timer = leftSeconds,
         }
-   )
+    )
+    -- Start damaging the facility over time
+    ScenarioFramework.CreateTimerTrigger(HurtResearchFacility, M1ResearchFacilityHealthDrainInterval)
+    ScenarioInfo.CountdownTimer = ScenarioFramework.CreateTimerTrigger(KillResearchFacility, leftSeconds)
+
     ScenarioFramework.Dialogue(ScenarioStrings.NewPObj)
 
     -- If the player doesn't complete the objective soon, remind him that it's important
@@ -1132,7 +1135,6 @@ function CheckResearchFacilityHealth()
 
     if ScenarioInfo.ResearchFacility:GetHealth() > ScenarioInfo.ResearchFacilityCurrentHealth and not ScenarioInfo.ResearchFacilityRepaired then
         ScenarioInfo.ResearchFacilityRepaired = true
-        ScenarioFramework.ResetUITimer()
         ScenarioInfo.CountdownTimer:Destroy()
         ResearchFacilityRepaired()
     end
